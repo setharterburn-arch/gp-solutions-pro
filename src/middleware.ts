@@ -56,23 +56,46 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
+  const pathname = request.nextUrl.pathname
+  const matches = (route: string) => pathname === route || pathname.startsWith(route + '/')
+
+  function redirect(path: string) {
+    const result = NextResponse.redirect(new URL(path, request.url))
+    response.cookies.getAll().forEach(cookie => result.cookies.set(cookie))
+    return result
+  }
+
   // Public routes that don't require auth
   const publicRoutes = ['/login', '/signup', '/forgot-password', '/book', '/portal']
-  const isPublicRoute = publicRoutes.some(route => request.nextUrl.pathname.startsWith(route))
+  const isPublicRoute = publicRoutes.some(matches)
 
   // API routes are handled separately
-  if (request.nextUrl.pathname.startsWith('/api')) {
+  if (pathname.startsWith('/api')) {
     return response
   }
 
   // Redirect to login if not authenticated and trying to access protected route
   if (!user && !isPublicRoute) {
-    return NextResponse.redirect(new URL('/login', request.url))
+    return redirect('/login')
   }
 
-  // Redirect to dashboard if authenticated and trying to access auth pages
-  if (user && (request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/signup')) {
-    return NextResponse.redirect(new URL('/', request.url))
+  if (user && (!isPublicRoute || pathname === '/login' || pathname === '/signup')) {
+    const { data: employee, error } = await supabase
+      .from('employees')
+      .select('id, is_active')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    const activeEmployee = !error && employee?.is_active === true
+
+    if (pathname === '/login' || pathname === '/signup') {
+      if (activeEmployee) return redirect('/')
+      return response
+    }
+
+    if (!activeEmployee) {
+      return redirect('/login?error=no-access')
+    }
   }
 
   return response

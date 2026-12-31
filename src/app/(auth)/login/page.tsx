@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
-export default function LoginPage() {
+function LoginPageContent() {
+  const searchParams = useSearchParams()
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -51,9 +52,9 @@ export default function LoginPage() {
         {/* Login Form */}
         <div className="bg-white rounded-2xl shadow-xl shadow-stone-200/50 border border-stone-200/50 p-8">
           <form onSubmit={handleLogin} className="space-y-5">
-            {error && (
+            {(error || searchParams.get('error') === 'no-access') && (
               <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-                {error}
+                {error || 'This account does not have active employee access. Contact your administrator.'}
               </div>
             )}
 
@@ -119,21 +120,21 @@ export default function LoginPage() {
 
           <div className="mt-6 text-center">
             <p className="text-stone-600">
-              Don't have an account?{' '}
-              <Link href="/signup" className="text-teal-600 font-medium hover:text-teal-700">
-                Sign up
-              </Link>
+              Need an account? Contact your administrator.
             </p>
           </div>
         </div>
 
-        {/* Demo credentials */}
-        <div className="mt-6 p-4 bg-stone-100 rounded-xl border border-stone-200">
-          <p className="text-sm text-stone-600 text-center">
-            <strong>Demo:</strong> Create a new account to get started
-          </p>
-        </div>
+
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageContent />
+    </Suspense>
   )
 }
