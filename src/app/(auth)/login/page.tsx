@@ -1,13 +1,17 @@
 'use client'
 
-import { Suspense, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
-function LoginPageContent() {
-  const searchParams = useSearchParams()
+export default function LoginPage() {
+  const [noAccess, setNoAccess] = useState(false)
+
+  useEffect(() => {
+    setNoAccess(new URLSearchParams(window.location.search).get('error') === 'no-access')
+  }, [])
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -52,7 +56,7 @@ function LoginPageContent() {
         {/* Login Form */}
         <div className="bg-white rounded-2xl shadow-xl shadow-stone-200/50 border border-stone-200/50 p-8">
           <form onSubmit={handleLogin} className="space-y-5">
-            {(error || searchParams.get('error') === 'no-access') && (
+            {(error || noAccess) && (
               <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
                 {error || 'This account does not have active employee access. Contact your administrator.'}
               </div>
@@ -128,13 +132,5 @@ function LoginPageContent() {
 
       </div>
     </div>
-  )
-}
-
-export default function LoginPage() {
-  return (
-    <Suspense fallback={null}>
-      <LoginPageContent />
-    </Suspense>
   )
 }
